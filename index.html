@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2563eb">
+<title>ランダムコード生成</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;color:#172033;background:#f3f6fc}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px}
+main{width:min(100%,480px);background:#fff;border:1px solid #e4eaf5;border-radius:24px;padding:26px;box-shadow:0 16px 48px #1e3a8a12}
+h1{font-size:25px;margin:0 0 8px}
+.sub{color:#64748b;margin:0 0 25px;font-size:14px}
+label{font-weight:650;display:block;margin:0 0 9px}
+select,button{font:inherit}
+select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:12px;background:white;color:inherit;font-size:16px}
+.result{margin:18px 0 12px;padding:19px 14px;background:#eff6ff;border:1px dashed #93c5fd;border-radius:15px;text-align:center;min-height:76px;display:grid;place-items:center;overflow-wrap:anywhere}
+#code{font-size:clamp(22px,7vw,34px);font-weight:750;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:12px;padding:13px 12px;font-weight:700;cursor:pointer}
+button:active{transform:scale(.98)}
+.primary{background:#2563eb;color:#fff}
+.secondary{background:#e8eef8;color:#1e293b}
+.auto{display:flex;align-items:center;gap:10px;margin:18px 0 0;font-weight:500;font-size:14px}
+.auto input{width:18px;height:18px;accent-color:#2563eb}
+.status{min-height:22px;color:#2563eb;font-size:13px;margin:12px 0 0}
+.note{font-size:12px;color:#64748b;margin:13px 0 0;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+<h1>ランダムコード生成</h1>
+<p class="sub">1〜12桁の数字コードをランダムに生成します。</p>
+<label for="digits">桁数</label>
+<select id="digits" aria-label="コードの桁数">
+<option value="1">1桁</option>
+<option value="2">2桁</option>
+<option value="3">3桁</option>
+<option value="4">4桁</option>
+<option value="5">5桁</option>
+<option value="6" selected>6桁</option>
+<option value="7">7桁</option>
+<option value="8">8桁</option>
+<option value="9">9桁</option>
+<option value="10">10桁</option>
+<option value="11">11桁</option>
+<option value="12">12桁</option>
+</select>
+<div class="result" aria-live="polite"><span id="code">生成ボタンを押してください</span></div>
+<div class="actions">
+<button class="primary" id="generate">生成する</button>
+<button class="secondary" id="copy" disabled>コピー</button>
+</div>
+<label class="auto"><input type="checkbox" id="autoCopy">生成したら自動でコピーする</label>
+<p class="status" id="status" role="status"></p>
+<p class="note">このページを開いている間は、同じコードが再び生成されないように記録します。ページを再読み込みすると記録はリセットされます。先頭が0のコードも生成されます。</p>
+</main>
+<script>
+(() => {
+  const digits = document.getElementById('digits');
+  const codeEl = document.getElementById('code');
+  const generateBtn = document.getElementById('generate');
+  const copyBtn = document.getElementById('copy');
+  const autoCopy = document.getElementById('autoCopy');
+  const status = document.getElementById('status');
+  const used = new Set();
+  let current = '';
+
+  function randomCode(length) {
+    let value = '';
+    const bytes = new Uint32Array(length);
+    crypto.getRandomValues(bytes);
+    for (const n of bytes) value += String(n % 10);
+    return value;
+  }
+
+  async function copyCurrent() {
+    if (!current) return;
+    try {
+      await navigator.clipboard.writeText(current);
+      status.textContent = 'コピーしました！';
+    } catch {
+      const field = document.createElement('textarea');
+      field.value = current;
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      const ok = document.execCommand('copy');
+      field.remove();
+      status.textContent = ok ? 'コピーしました！' : 'コピーできませんでした。コードを長押ししてコピーしてください。';
+    }
+  }
+
+  generateBtn.addEventListener('click', async () => {
+    const length = Number(digits.value);
+    const max = 10 ** length;
+    if (used.size >= max) {
+      status.textContent = 'この桁数のコードをすべて生成済みです。桁数を増やしてください。';
+      return;
+    }
+    let next;
+    do { next = randomCode(length); } while (used.has(next));
+    used.add(next);
+    current = next;
+    codeEl.textContent = current;
+    copyBtn.disabled = false;
+    status.textContent = '新しいコードを生成しました。';
+    if (autoCopy.checked) await copyCurrent();
+  });
+
+  copyBtn.addEventListener('click', copyCurrent);
+})();
+</script>
+</body>
+</html>
